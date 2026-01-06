@@ -1,16 +1,14 @@
 package main 
 
 import (
-	"log"
-
-	"gin3/internal/router"
-	"gin3/internal/config"
+	"github.com/Zaid737/Blogify-API/internal/router"
+	"github.com/Zaid737/Blogify-API/internal/config"
 )
 
 func main() {
 	cfg := config.Load()
 
-	r := router.SetupRouter()
+	r := router.SetupRouter(cfg)
 
 	// log.Printf(
 	// 	"Starting %s in % s mode on port %s",

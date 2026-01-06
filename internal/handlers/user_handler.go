@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strconv"
 
-	"gin3/internal/models"
-	"gin3/internal/services"
+	"github.com/Zaid737/Blogify-API/internal/models"
+	"github.com/Zaid737/Blogify-API/internal/services"
 
 	"github.com/gin-gonic/gin"
 )
@@ -26,8 +26,8 @@ func (h *UserHandler) CreateUser(c *gin.Context) {
 		return
 	}
 
-	created := h.service.CreateUser(user)
-	if err !- nil {
+	created, err := h.service.CreateUser(user)
+	if err != nil {
 		switch err {
 		case models.ErrInvalidInput:
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -40,31 +40,31 @@ func (h *UserHandler) CreateUser(c *gin.Context) {
 }
 
 func (h *UserHandler) GetUsers(c *gin.Context) {
-	users := h.service.GetUsers()
+	users, err := h.service.GetUsers()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error" : "internal server error"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 		return
 	}
-	c.JSON(http.StatusOK, h.service.GetUsers())
+	c.JSON(http.StatusOK, users)
 }
 
-func (h *UserHandler) GetUsersByID(c *gin.Context) {
+func (h *UserHandler) GetUserByID(c *gin.Context) {
 	id,_ := strconv.Atoi(c.Param("id"))
 
-	user,found := h.service.GetUserByID(id)
+	user, err := h.service.GetUserByID(id)
 	if err != nil {
-	switch err {
-	case mode;s.ErrNotFound:
-		c.JSON(http.StatusNotFound, gin.H{"error" : err.Error()})
-	default:
-		c.JSON(http.StatusInternalServerError, gin.H{"error" : "internal server error"})
-	}
-	return
+		switch err {
+		case models.ErrNotFound:
+			c.JSON(http.StatusNotFound, gin.H{"error" : "user not found"})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error" : "internal server error"})
+		}
+		return
 	}
 	c.JSON(http.StatusOK, user)
 }
 
-func (h * UserHandler) GetProfile(c *gin.Context) {
+func (h *UserHandler) GetProfile(c *gin.Context) {
 	userIDValue, exists := c.Get("user_id")
 	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{
@@ -85,9 +85,7 @@ func (h * UserHandler) GetProfile(c *gin.Context) {
 	if err != nil {
 		switch err {
 		case models.ErrNotFound:
-			c.JSON(http.StatusNotFound, gin.H{
-				"error":"user not found"
-			})
+			c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
 		default:
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"error": "internal server error",
@@ -98,15 +96,15 @@ func (h * UserHandler) GetProfile(c *gin.Context) {
 	c.JSON(http.StatusOK, user)
 }
 
-func (h *UserHandler) UpdateUser(c* gin.Context) {
+func (h *UserHandler) UpdateUser(c *gin.Context) {
 	id,_ := strconv.Atoi(c.Param("id"))
 	var user models.User
 
 	if err := c.ShouldBindJSON(&user); err != nil {
-		c.JSON(http.StatusBadRequest, gn.H{"error":"user not found"})
+		c.JSON(http.StatusBadRequest, gin.H{"error":"user not found"})
 		return
 	}
-	updated,err := h.service.UpdateUser(id, user) 
+	updated, err := h.service.UpdateUser(id, user) 
 	if err != nil {
 		switch err {
 		case models.ErrInvalidInput:
@@ -130,16 +128,9 @@ func (h *UserHandler) UpdateUser(c* gin.Context) {
 
 
 func (h *UserHandler) DeleteUser(c *gin.Context) {
-	id,_ := strconv.Atoi(c.Param("id"))
+	id, _ := strconv.Atoi(c.Param("id"))
 
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "invalid user id",
-		})
-		return
-	}
-
-	err = h.service.DeleteUser(id)
+	err := h.service.DeleteUser(id)
 	if err != nil {
 		switch err {
 		case models.ErrNotFound:
@@ -154,6 +145,5 @@ func (h *UserHandler) DeleteUser(c *gin.Context) {
 		return
 	}
 
-	
 	c.Status(http.StatusNoContent)
 }

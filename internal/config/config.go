@@ -28,9 +28,9 @@ func Load() *Config {
 	}
 
 	return &Config{
-		AppNAme : os.Getenv("APP_NAME"),
+		AppName : os.Getenv("APP_NAME"),
 		Env		: os.Getenv("ENV"),
-		Port 	: os.Getenv("PORT"),
+		Port 	: os.Getenv("APP_PORT"),
 
 		DBHost		: os.Getenv("DB_HOST"),
 		DBPort		: os.Getenv("DB_PORT"),

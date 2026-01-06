@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log"
 
-	"gin3/internal/config"
+	"github.com/Zaid737/Blogify-API/internal/config"
 
 	_ "github.com/lib/pq"
 )
@@ -30,5 +30,41 @@ func Connect(cfg *config.Config) *sql.DB {
 		log.Fatal("failed to connectdatabase:", err)
 	}
 	log.Println("connected to database")
+
+	// Create tables if they don't exist
+	if err := createTables(db); err != nil {
+		log.Fatal("failed to create tables:", err)
+	}
+
 	return db
+}
+
+func createTables(db *sql.DB) error {
+	userTable := `
+	CREATE TABLE IF NOT EXISTS users (
+		id SERIAL PRIMARY KEY,
+		name VARCHAR(255) NOT NULL,
+		email VARCHAR(255) UNIQUE NOT NULL,
+		password VARCHAR(255) NOT NULL
+	);`
+
+	postTable := `
+	CREATE TABLE IF NOT EXISTS posts (
+		id SERIAL PRIMARY KEY,
+		title VARCHAR(255) NOT NULL,
+		content TEXT NOT NULL,
+		author_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+	);`
+
+	if _, err := db.Exec(userTable); err != nil {
+		return err
+	}
+
+	if _, err := db.Exec(postTable); err != nil {
+		return err
+	}
+
+	log.Println("database tables created successfully")
+	return nil
 }

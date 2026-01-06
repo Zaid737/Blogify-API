@@ -1,9 +1,10 @@
 package handlers
 
-impport (
+import (
 	"net/http"
 
-	"gin3/internal/services"
+	"github.com/Zaid737/Blogify-API/internal/services"
+	"github.com/Zaid737/Blogify-API/internal/models"
 
 	"github.com/gin-gonic/gin"
 )
@@ -16,15 +17,15 @@ func NewAuthHandler(auth *services.AuthService) *AuthHandler {
 	return &AuthHandler{auth : auth}
 }
 
-func (h *AuthHandler) Register(* gin.Context) {
+func (h *AuthHandler) Register(c *gin.Context) {
 	var user struct {
 		Name  	 string `json:"name"`
 		Email 	 string `json:"email"`
 		Password string `json:"password"`
 	}
 
-	if err := c.ShoulBindJSON(&user); err !=nil {
-		c.JSON(400, gin.J{"error": err.Error()})
+	if err := c.ShouldBindJSON(&user); err != nil {
+		c.JSON(400, gin.H{"error": err.Error()})
 		return
 	}
 
@@ -49,7 +50,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		Password string `json:"password"`
 	}
 
-	if err := c.ShoulBindJSON(&req); err != nil {
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}

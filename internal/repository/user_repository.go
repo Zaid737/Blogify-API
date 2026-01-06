@@ -1,8 +1,9 @@
 package repository
 
 import (
-	"git3/internal/models"
 	"database/sql"
+
+	"github.com/Zaid737/Blogify-API/internal/models"
 )
 
 type UserRepository struct {
@@ -10,56 +11,88 @@ type UserRepository struct {
 }
 
 func NewUserRepository(db *sql.DB) *UserRepository {
-	return &UserRepository{db : db}
+	return &UserRepository{db: db}
 }
 
-func (r *UserRepository) Create(user models.User)models.User {
-	
+
+func (r *UserRepository) Create(user models.User) (models.User, error) {
 	query := `
-	INSERT INTO users (name,email)
-	VALUES ($1,$2)
-	RETURNING id
+		INSERT INTO users (name, email, password)
+		VALUES ($1, $2, $3)
+		RETURNING id
 	`
-	err := r.db.QueryRow(query, user.Name, user.Email).Scan(&user.ID)
+
+	err := r.db.QueryRow(
+		query,
+		user.Name,
+		user.Email,
+		user.Password,
+	).Scan(&user.ID)
+
 	if err != nil {
-		panic(err)
+		return user, err
 	}
-	return user
+
+	return user, nil
 }
 
-func (r* UserRepository) FindAll() []models.User {
-	rows,err := r.db.Query(`SELECT id,name,email FROM users`)
+
+func (r *UserRepository) FindByID(id int) (models.User, error) {
+	var user models.User
+
+	err := r.db.QueryRow(
+		`SELECT id, name, email FROM users WHERE id = $1`,
+		id,
+	).Scan(&user.ID, &user.Name, &user.Email)
+
+	if err == sql.ErrNoRows {
+		return user, models.ErrNotFound
+	}
 	if err != nil {
-		panic(err)
+		return user, err
+	}
+
+	return user, nil
+}
+
+
+func (r *UserRepository) FindAll() ([]models.User, error) {
+	rows, err := r.db.Query(`SELECT id, name, email FROM users`)
+	if err != nil {
+		return nil, err
 	}
 	defer rows.Close()
 
 	var users []models.User
 	for rows.Next() {
-		vsr user models.User
-		rows.Scan(&user.ID, &user.Name, &user.Email)
-		users = append(users,user)
+		var user models.User
+		err := rows.Scan(&user.ID, &user.Name, &user.Email)
+		if err != nil {
+			return nil, err
+		}
+		users = append(users, user)
 	}
-	return users
+	return users, nil
 }
 
-func (r *UserRepository) FindByID(id int) (models.User,bool){
-	var user models.User
 
-	err := r.db.QueryRow(
-		`SELECT id,name,email FROM users WHERE id = $1`,
-		id,
-	).Scan(&user.ID,&user.Name,&user.Email)
+func (r *UserRepository) Update(id int, user models.User) (models.User, error) {
+	query := `
+		UPDATE users SET name = $1, email = $2 WHERE id = $3
+		RETURNING id, name, email
+	`
 
+	err := r.db.QueryRow(query, user.Name, user.Email, id).Scan(&user.ID, &user.Name, &user.Email)
 	if err == sql.ErrNoRows {
-		return user, false
+		return user, models.ErrNotFound
+	}
+	if err != nil {
+		return user, err
 	}
 
-	if err != nil {
-		panic(err)
-	}
-	return user, true
+	return user, nil
 }
+
 
 func (r *UserRepository) FindByEmail(email string) (models.User, error) {
 	var user models.User
@@ -72,44 +105,24 @@ func (r *UserRepository) FindByEmail(email string) (models.User, error) {
 	if err == sql.ErrNoRows {
 		return user, models.ErrNotFound
 	}
-
 	if err != nil {
 		return user, err
 	}
+
 	return user, nil
 }
 
-func(r *UserRepository) Update(id int, updated models.User) (models.User, bool) {
-	query := `
-	UPDATE users
-	SET name = $1, email = $2
-	WHERE id = $3
-	RETURNING id, name, email
-	`
-	err := r.db.QueryRow(
-		query,
-		updated.Name,
-		updated.Email,
-		id,
-	).Scan(&user.ID, &user.Name, &user.Email)
 
-	if err == sql>ErrNoRows {
-		return user, false
-	}
-
+func (r *UserRepository) Delete(id int) error {
+	res, err := r.db.Exec(`DELETE FROM users WHERE id = $1`, id)
 	if err != nil {
-		panic(err)
+		return err
 	}
-	return user, true
-	
-}
 
-func (r* UserRepository) Delete(id int) bool {
-	res,err := r.db.Exec(`DELETE FROM users WHERE id = $1`, id)
-	if err != nil {
-		panic(err)
+	rows, _ := res.RowsAffected()
+	if rows == 0 {
+		return models.ErrNotFound
 	}
-	
-	rows,_ := res.RowsAffected()
-	return rows > 0
+
+	return nil
 }

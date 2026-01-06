@@ -1,8 +1,8 @@
 package services
 
 import(
-	"gin3/internal/models"
-	"gin3/internal/repository"
+	"github.com/Zaid737/Blogify-API/internal/models"
+	"github.com/Zaid737/Blogify-API/internal/repository"
 )
 
 type UserService struct{
@@ -25,7 +25,7 @@ func (s *UserService) CreateUser(user models.User) (models.User, error) {
 	return created, nil
 }
 
-func (s *UserService) GetUsers() []models.User {
+func (s *UserService) GetUsers() ([]models.User, error) {
 	return s.repo.FindAll()
 }
 
